@@ -2,27 +2,32 @@ package io.kerosenelabs.arg;
 
 import lombok.Getter;
 
-/**
- * <h2>Argument Parser Command Modifier</h2>
- * A command modifier can modify the input/output of a command, but shouldn't be considered an "input". For example,
- * with the following Docker command:
- * <p/>
- * docker logs container_name <b>--tail 30</b>
- * <p/>
- * The <b>--tail 30</b> component is what's known as a command modifier in EAP.
- */
+import java.util.Objects;
+
+/** A flag, or an option that consumes the next argument. Names omit the leading "--". */
+@Getter
 public class CommandModifier {
-    @Getter
-    private String name;
-
-    @Getter
-    private String description;
-
-    // private Class expectedType; todo finish
-    private String value;
+    private final String name;
+    private final String description;
+    private final String valueName;
+    private final String value;
 
     public CommandModifier(String name, String description) {
-        this.name = name;
-        this.description = description;
+        this(name, description, null, null);
+    }
+
+    public CommandModifier(String name, String description, String valueName) {
+        this(name, description, Objects.requireNonNull(valueName), null);
+    }
+
+    private CommandModifier(String name, String description, String valueName, String value) {
+        this.name = Objects.requireNonNull(name);
+        this.description = Objects.requireNonNull(description);
+        this.valueName = valueName;
+        this.value = value;
+    }
+
+    CommandModifier withValue(String input) {
+        return new CommandModifier(name, description, valueName, input);
     }
 }

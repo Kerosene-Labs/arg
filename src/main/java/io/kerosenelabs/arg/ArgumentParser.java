@@ -46,6 +46,7 @@ public class ArgumentParser {
         addExceptionHandler(new EapMalformedCommandModifierExceptionHandler());
         addExceptionHandler(new EapMissingSubcommandExceptionHandler());
         addExceptionHandler(new EapSubcommandNotFoundExceptionHandler());
+        addExceptionHandler(new EapUsageExceptionHandler());
     }
 
     /**
@@ -88,6 +89,11 @@ public class ArgumentParser {
         commandList.add(command);
     }
 
+    /** Top-level commands in registration order. */
+    public List<Command> getCommands() {
+        return List.copyOf(commandList);
+    }
+
     /**
      * Intended to be called recursively, parseInCommandContainer will work its way down the args until it discovers a
      * valid Command under a CommandContainer. If a Command was found, it will call .execute() on the Command.
@@ -128,52 +134,56 @@ public class ArgumentParser {
         exceptionHandlerList.add(exceptionHandler);
     }
 
-    /**
-     * Parse arguments, working our way down the chain until we eventually execute a command
-     *
-     * @param arguments Arg array from main method
-     */
-    public void parse(String[] arguments) throws EapMissingSubcommandException, CommandNotFoundException, MalformedCommandModifierException, EapSubcommandNotFoundException, CommandModifierNotFoundException, CommandNotSpecifiedException {
+    /** Parse using the registered exception handlers, including the standard console handlers. */
+    public void parse(String[] arguments) throws EapMissingSubcommandException, CommandNotFoundException,
+            MalformedCommandModifierException, EapSubcommandNotFoundException,
+            CommandModifierNotFoundException, CommandNotSpecifiedException {
         try {
-            // if no arguments were provided
-            if (arguments.length == 0) {
-                throw new EapMissingSubcommandException();
-            }
-
-            // establish the name of a command container to parse through (should be first argument in the chain)
-            String baseCommandContainerName = arguments[0];
-
-            // iterate over the top level commands, check if we have any that match
-            for (Command command : commandList) {
-                if (command.getName().equals(baseCommandContainerName)) {
-                    command.preExecute(Arrays.copyOfRange(arguments, 1, arguments.length));
-                    return;
-                }
-            }
-
-            // iterate over the command containers
-            Boolean commandContainerFound = false;
-            for (CommandContainer commandContainer : commandContainerList) {
-                if (commandContainer.getName().equals(baseCommandContainerName)) {
-                    parseInCommandContainer(commandContainer, Arrays.copyOfRange(arguments, 1, arguments.length));
-                    commandContainerFound = true;
-                }
-            }
-
-            // if a command container could not be found
-            if (!commandContainerFound) {
-                throw new EapSubcommandNotFoundException(baseCommandContainerName);
-            }
-
+            dispatch(arguments);
         } catch (Exception e) {
-            // iterate over exception handlers, find a match
-            for (ExceptionHandler exceptionHandler : exceptionHandlerList) {
-                if (exceptionHandler.doesExceptionMatch(e)) {
-                    exceptionHandler.execute(e);
+            for (ExceptionHandler handler : exceptionHandlerList) {
+                if (handler.doesExceptionMatch(e)) {
+                    handler.execute(e);
                     return;
                 }
             }
             throw e;
         }
+    }
+
+    /**
+     * Execute a command without invoking console handlers. Invalid command input throws a
+     * UsageException. Exceptions thrown by application code pass through unchanged.
+     */
+    public void parseOrThrow(String... arguments) {
+        try {
+            dispatch(arguments);
+        } catch (EapMissingSubcommandException | CommandNotFoundException |
+                 MalformedCommandModifierException | EapSubcommandNotFoundException |
+                 CommandModifierNotFoundException | CommandNotSpecifiedException e) {
+            throw new UsageException(e.getMessage(), e);
+        }
+    }
+
+    private void dispatch(String[] arguments) throws EapMissingSubcommandException, CommandNotFoundException,
+            MalformedCommandModifierException, EapSubcommandNotFoundException,
+            CommandModifierNotFoundException, CommandNotSpecifiedException {
+        if (arguments.length == 0) {
+            throw new EapMissingSubcommandException();
+        }
+        String name = arguments[0];
+        for (Command command : commandList) {
+            if (command.getName().equals(name)) {
+                command.preExecute(Arrays.copyOfRange(arguments, 1, arguments.length));
+                return;
+            }
+        }
+        for (CommandContainer container : commandContainerList) {
+            if (container.getName().equals(name)) {
+                parseInCommandContainer(container, Arrays.copyOfRange(arguments, 1, arguments.length));
+                return;
+            }
+        }
+        throw new EapSubcommandNotFoundException(name);
     }
 }
