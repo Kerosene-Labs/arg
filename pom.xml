@@ -5,14 +5,17 @@
     <groupId>io.kerosenelabs</groupId>
     <artifactId>arg</artifactId>
     <packaging>jar</packaging>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <name>arg</name>
-    <url>http://maven.apache.org</url>
+    <url>https://github.com/Kerosene-Labs/arg</url>
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.build.outputTimestamp>2026-12-18T00:00:00Z</project.build.outputTimestamp>
+    </properties>
     <dependencies>
-        <!-- https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter-api -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter-api</artifactId>
+            <artifactId>junit-jupiter</artifactId>
             <version>5.10.3</version>
             <scope>test</scope>
         </dependency>
@@ -24,7 +27,29 @@
         </dependency>
     </dependencies>
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>META-INF/licenses/arg</targetPath>
+                <includes><include>LICENSE.md</include></includes>
+            </resource>
+        </resources>
         <plugins>
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.6.1</version>
+            </plugin>
+            <plugin>
+                <artifactId>maven-install-plugin</artifactId>
+                <version>3.2.0</version>
+            </plugin>
+            <plugin>
+                <artifactId>maven-deploy-plugin</artifactId>
+                <version>3.2.0</version>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -54,7 +79,7 @@
         <repository>
             <id>github</id>
             <name>GitHub Kerosene-Labs Apache Maven Packages</name>
-            <url>https://maven.pkg.github.com/Kerosene-Labs/arg</url>
+            <url>https://maven.pkg.github.com/kerosene-labs/arg</url>
         </repository>
     </distributionManagement>
 </project>
